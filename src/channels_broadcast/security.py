@@ -35,6 +35,7 @@ itself based on ``scope["user"]``.
 
 import json
 from typing import Any
+from urllib.parse import parse_qs
 
 from django.conf import settings
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
@@ -46,6 +47,17 @@ _SIGNING_SALT = "channels_broadcast.subscription_token"
 
 # Default token lifetime if the caller doesn't pass `ttl`.
 DEFAULT_TOKEN_TTL_SECONDS = 300
+
+
+def requests_page_channels(scope) -> bool:
+    """Does this websocket ask for channels beyond its audience groups?
+
+    Looks only at whether the query parameters are present — whether the
+    channels are granted is decided later, by the authorizer and the token
+    signature.
+    """
+    query = parse_qs(scope.get("query_string", b""))
+    return b"extraChannels" in query or b"subscription_token" in query
 
 
 # ----------------------------------------------------- authorizer hook

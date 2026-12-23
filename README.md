@@ -420,6 +420,44 @@ the two happened: `True` when the payload was handed to the channel layer,
 "dispatched", not "the browser rendered it" — the channel layer issues no
 delivery receipt.)
 
+### Connecting without the database
+
+By default every websocket costs two queries at connect time: the user row
+(`AuthMiddlewareStack`) and the unacknowledged `Notification` rows to replay.
+If your base template opens a socket on every page, you can drop both on
+pages that only listen to the audience groups and the per-user channel:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS` | `True` | `False`: replay `Notification` rows only for page channels (`?extraChannels=`, `?subscription_token=`). Rows you address to the audience groups or to a per-user channel are then never replayed. |
+| `CHANNELS_BROADCAST_SESSION_IDENTITY` | `False` | `True`: store the username in the session at login and let `SessionIdentityMiddlewareStack` build `scope["user"]` from it. |
+
+```python
+# settings.py
+CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False
+CHANNELS_BROADCAST_SESSION_IDENTITY = True
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+
+# asgi.py — instead of channels.auth.AuthMiddlewareStack
+from channels_broadcast.auth import SessionIdentityMiddlewareStack
+```
+
+A page that waits for the result of a task is unaffected: it asks for a page
+channel, so the real user is loaded, the authorizer runs, and a result that
+was ready before the socket opened is replayed.
+
+Know the trade-offs of the session identity:
+
+- On ordinary pages `scope["user"]` is a small stand-in with `pk`,
+  `username` and `is_authenticated`, not your user model.
+- The session auth hash and `is_active` are not re-checked there. After a
+  password change, an old session in another browser keeps receiving that
+  user's live messages until its next HTTP request ends it. Logging out takes
+  effect for new connections immediately.
+- After a username change the user has to log in again to receive messages
+  sent to the per-user channel (its name is derived from the username).
+- Sessions created before you enabled the setting use the database as before.
+
 ### Subscription authorization
 
 | Setting | Default | Effect |
