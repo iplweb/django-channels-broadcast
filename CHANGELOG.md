@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- Ordinary pages can open their websocket without touching the database. Both
+  parts are opt-in, so upgrading changes nothing by itself:
+  - `CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False` looks for
+    unacknowledged `Notification` rows only for page channels
+    (`?extraChannels=`, `?subscription_token=`). A page waiting for a task
+    still gets a result that was ready before its socket opened.
+  - `CHANNELS_BROADCAST_SESSION_IDENTITY = True` together with
+    `channels_broadcast.auth.SessionIdentityMiddlewareStack` (a replacement
+    for `AuthMiddlewareStack` in `asgi.py`) identifies the logged-in user from
+    the session instead of loading the user row. Pages asking for their own
+    channels still load the real user.
+
+  See "Connecting without the database" in the README for the trade-offs.
+- Releases are published to PyPI by GitHub Actions through Trusted Publishing.
+
 ## [0.3.1] - 2026-10-08
 
 ### Fixed

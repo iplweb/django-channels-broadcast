@@ -11,6 +11,12 @@ Override in your project's settings.py:
     CHANNELS_BROADCAST_ENABLE_AUTHENTICATED = True
     CHANNELS_BROADCAST_ENABLE_ANONYMOUS = False
     CHANNELS_BROADCAST_ENABLE_PAGE_CHANNELS = True
+
+Two more flags keep ordinary pages off the database at connect time; the
+defaults preserve the original behaviour:
+
+    CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = True
+    CHANNELS_BROADCAST_SESSION_IDENTITY = False
 """
 
 from django.conf import settings
@@ -24,6 +30,8 @@ DEFAULTS = {
     "CHANNELS_BROADCAST_ENABLE_AUTHENTICATED": True,
     "CHANNELS_BROADCAST_ENABLE_ANONYMOUS": False,
     "CHANNELS_BROADCAST_ENABLE_PAGE_CHANNELS": True,
+    "CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS": True,
+    "CHANNELS_BROADCAST_SESSION_IDENTITY": False,
 }
 
 
@@ -45,3 +53,11 @@ def is_anonymous_enabled() -> bool:
 
 def is_page_channels_enabled() -> bool:
     return _flag("CHANNELS_BROADCAST_ENABLE_PAGE_CHANNELS")
+
+
+def is_audience_replay_enabled() -> bool:
+    return _flag("CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS")
+
+
+def is_session_identity_enabled() -> bool:
+    return _flag("CHANNELS_BROADCAST_SESSION_IDENTITY")

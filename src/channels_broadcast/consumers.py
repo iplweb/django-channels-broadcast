@@ -89,10 +89,17 @@ class NotificationsConsumer(WebsocketConsumer):
         yield from verify_subscription_token(token, user)
 
     def _channels(self):
-        qstr = self._parse_query()
         yield from self._audience_channels()
-        yield from self._extra_channels_from_query(qstr)
-        yield from self._token_channels_from_query(qstr)
+        yield from self.page_channels
+
+    @cached_property
+    def page_channels(self):
+        """Channels this page asked for *and* was allowed to join."""
+        qstr = self._parse_query()
+        return [
+            *self._extra_channels_from_query(qstr),
+            *self._token_channels_from_query(qstr),
+        ]
 
     @cached_property
     def channels(self):
@@ -125,9 +132,17 @@ class NotificationsConsumer(WebsocketConsumer):
         self.subscribe()
         self.accept()
 
-        from channels_broadcast.models import Notification
+        # Replay AFTER subscribing: a notification created in between arrives
+        # twice at worst, never zero times.
+        replayed = (
+            self.channels
+            if cn_settings.is_audience_replay_enabled()
+            else self.page_channels
+        )
+        if replayed:
+            from channels_broadcast.models import Notification
 
-        Notification.objects.on_connect(self.channels)
+            Notification.objects.on_connect(replayed)
 
     def disconnect(self, close_code):
         self.unsubscribe()
